@@ -1,0 +1,48 @@
+# The proxy must live in the host network namespace: it receives reflected
+# traffic on 5353 and injects rewritten frames on the LAN interface.
+services:
+  mdnsproxy:
+    build: .
+    image: pluggi/mdns-bridge:gov0.1.0
+    network_mode: host
+    restart: unless-stopped
+    read_only: true
+    cap_add:
+      - NET_RAW          # AF_PACKET injection, SO_BINDTODEVICE
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      MDR_LISTEN: ${MDR_LISTEN:-:5353}
+      MDR_INGRESS_IFACE: mdnsbr
+      MDR_TARGET_IFACE: ${HOST_IFACE:-eth0}
+      MDR_REWRITE_IP: ${HOST_IP:-}
+      MDR_REWRITE: 172.16.0.0/12=auto
+      MDR_ALLOW_SOURCE: 172.16.0.0/12
+      MDR_FORWARD_MODE: ${MDR_FORWARD_MODE:-udp}
+      MDR_DEST: ${MDR_DEST:-multicast}
+      MDR_SRV_PORT: ${MDR_SRV_PORT:-}
+      MDR_SRV_TARGET: ${MDR_SRV_TARGET:-}
+      MDR_AAAA: ${MDR_AAAA:-drop-internal}
+      MDR_MAX_TTL: ${MDR_MAX_TTL:-0}
+      MDR_DRY_RUN: ${MDR_DRY_RUN:-0}
+      MDR_DRY_RUN_WIRE: ${MDR_DRY_RUN_WIRE:-0}
+      MDR_LOG_LEVEL: ${MDR_LOG_LEVEL:-debug}
+
+  # DO NOT USE NETWORK_MODE: HOST FOR AVAHI
+  mdnsadv_avahi:
+    image: michaelbalser/avahi
+    restart: unless-stopped
+    networks:
+      - mdnsbr
+    volumes:
+      - ./avahi-services:/etc/avahi/services:ro
+
+networks:
+  mdnsbr:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: mdnsbr
+    ipam:
+      config:
+        - subnet: 172.19.0.0/16
+          gateway: 172.19.0.1

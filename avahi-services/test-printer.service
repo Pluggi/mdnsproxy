@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<service-group>
+  <name replace-wildcards="yes">Test Printer</name>
+  <service>
+    <type>_ipp._tcp</type>
+    <port>631</port>
+    <txt-record>txtvers=1</txt-record>
+    <txt-record>note=mdnsproxy fixture</txt-record>
+  </service>
+</service-group>
